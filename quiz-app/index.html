@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepMaster — Tech Interview Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════ LANDING / HOME ═══════════════ -->
+<div id="screen-home" class="screen active">
+  <div class="home-bg">
+    <div class="grid-overlay"></div>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+  </div>
+  <header class="home-header">
+    <div class="logo">⚡ PrepMaster</div>
+    <div class="header-right">
+      <button class="btn-ghost" onclick="showScreen('screen-stats')">📊 My Stats</button>
+      <button class="btn-ghost" onclick="showScreen('screen-bookmarks')">🔖 Bookmarks</button>
+    </div>
+  </header>
+
+  <main class="home-main">
+    <div class="hero">
+      <div class="hero-badge">764 Questions · 7 Topics · All Free</div>
+      <h1 class="hero-title">Ace your tech<br><span class="gradient-text">interview</span> today.</h1>
+      <p class="hero-sub">Practice MCQs across DevOps, Java, JavaScript, Spring, MongoDB, TypeScript & more. Track progress, review weak spots, beat the clock.</p>
+    </div>
+
+    <div class="topics-grid" id="topics-grid">
+      <!-- injected by JS -->
+    </div>
+
+    <div class="quick-actions">
+      <button class="btn-action" onclick="startRandomMixed()">
+        <span class="btn-icon">🎲</span>
+        <div>
+          <div class="btn-title">Random Mix</div>
+          <div class="btn-desc">Shuffle all 764 questions</div>
+        </div>
+      </button>
+      <button class="btn-action" onclick="startWeakSpots()">
+        <span class="btn-icon">🎯</span>
+        <div>
+          <div class="btn-title">Weak Spots</div>
+          <div class="btn-desc">Retry your wrong answers</div>
+        </div>
+      </button>
+      <button class="btn-action" onclick="startTimedChallenge()">
+        <span class="btn-icon">⏱</span>
+        <div>
+          <div class="btn-title">Timed Challenge</div>
+          <div class="btn-desc">30 questions · 20 min</div>
+        </div>
+      </button>
+      <button class="btn-action" onclick="showScreen('screen-flashcards')">
+        <span class="btn-icon">🃏</span>
+        <div>
+          <div class="btn-title">Flashcards</div>
+          <div class="btn-desc">Q&A flip-card study mode</div>
+        </div>
+      </button>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════ TOPIC CONFIG ═══════════════ -->
+<div id="screen-config" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('screen-home')">← Back</button>
+    <h2 id="config-title">Configure Quiz</h2>
+    <div></div>
+  </div>
+  <div class="config-body">
+    <div class="config-card">
+      <div class="topic-banner" id="config-banner">
+        <div class="topic-banner-icon" id="config-icon"></div>
+        <div>
+          <div class="topic-banner-name" id="config-name"></div>
+          <div class="topic-banner-count" id="config-count"></div>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <label class="config-label">Number of Questions</label>
+        <div class="slider-row">
+          <input type="range" id="q-count-slider" min="5" max="50" value="10" oninput="updateQCount(this.value)">
+          <span class="slider-val" id="q-count-val">10</span>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <label class="config-label">Mode</label>
+        <div class="mode-buttons">
+          <button class="mode-btn active" data-mode="practice" onclick="selectMode(this)">
+            <span>📚</span> Practice
+            <small>No time limit · Full feedback</small>
+          </button>
+          <button class="mode-btn" data-mode="timed" onclick="selectMode(this)">
+            <span>⏱</span> Timed
+            <small>20 sec per question</small>
+          </button>
+          <button class="mode-btn" data-mode="exam" onclick="selectMode(this)">
+            <span>🎓</span> Exam
+            <small>No hints · Score at end</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <label class="config-label">Order</label>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" id="shuffle-toggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <span>Shuffle questions</span>
+        </div>
+      </div>
+
+      <button class="btn-start" onclick="startQuiz()">Start Quiz →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ QUIZ SCREEN ═══════════════ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-top-bar">
+    <button class="back-btn" onclick="confirmQuit()">✕ Quit</button>
+    <div class="quiz-progress-wrap">
+      <div class="quiz-meta" id="quiz-meta">Q 1 of 10</div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="progress-bar"></div>
+      </div>
+    </div>
+    <div class="quiz-score-badge" id="quiz-score-badge">✓ 0</div>
+  </div>
+
+  <!-- Timer (timed mode) -->
+  <div class="timer-bar-wrap" id="timer-bar-wrap" style="display:none">
+    <div class="timer-bar" id="timer-bar"></div>
+    <span class="timer-count" id="timer-count">20</span>
+  </div>
+
+  <div class="quiz-body">
+    <!-- Streak & Bookmark -->
+    <div class="quiz-extras">
+      <div class="streak-badge" id="streak-badge" style="display:none">🔥 <span id="streak-count">0</span> streak</div>
+      <div style="flex:1"></div>
+      <button class="bookmark-btn" id="bookmark-btn" onclick="toggleBookmark()" title="Bookmark this question">🔖</button>
+    </div>
+
+    <div class="question-card" id="question-card">
+      <div class="q-num" id="q-num">Question 1</div>
+      <div class="q-text" id="q-text">Loading...</div>
+    </div>
+
+    <div class="options-list" id="options-list">
+      <!-- injected -->
+    </div>
+
+    <!-- Feedback (practice mode) -->
+    <div class="feedback-panel" id="feedback-panel" style="display:none">
+      <div class="feedback-inner" id="feedback-inner"></div>
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">Next Question →</button>
+    </div>
+
+    <!-- Exam mode next (no feedback) -->
+    <div class="exam-next-wrap" id="exam-next-wrap" style="display:none">
+      <button class="btn-next" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ RESULTS SCREEN ═══════════════ -->
+<div id="screen-results" class="screen">
+  <div class="results-bg">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+  </div>
+  <div class="results-body">
+    <div class="results-card">
+      <div class="results-emoji" id="results-emoji">🎉</div>
+      <h2 class="results-title" id="results-title">Quiz Complete!</h2>
+      <div class="results-score-ring">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#1e293b" stroke-width="10"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="url(#scoreGrad)" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"
+                  id="score-ring-circle" transform="rotate(-90 60 60)"/>
+          <defs>
+            <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct" id="ring-pct">0%</div>
+          <div class="ring-label">Score</div>
+        </div>
+      </div>
+
+      <div class="results-stats">
+        <div class="rstat">
+          <div class="rstat-val" id="rstat-correct">0</div>
+          <div class="rstat-label">Correct</div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-val" id="rstat-wrong">0</div>
+          <div class="rstat-label">Wrong</div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-val" id="rstat-skipped">0</div>
+          <div class="rstat-label">Skipped</div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-val" id="rstat-streak">0</div>
+          <div class="rstat-label">Best Streak</div>
+        </div>
+      </div>
+
+      <div class="results-actions">
+        <button class="btn-outline" onclick="reviewAnswers()">📋 Review Answers</button>
+        <button class="btn-outline" onclick="retryWrong()">🔄 Retry Wrong</button>
+        <button class="btn-primary" onclick="showScreen('screen-home')">🏠 Home</button>
+      </div>
+    </div>
+
+    <!-- Review list -->
+    <div id="review-list" style="display:none" class="review-list"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ STATS SCREEN ═══════════════ -->
+<div id="screen-stats" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('screen-home')">← Back</button>
+    <h2>My Statistics</h2>
+    <button class="btn-ghost danger-ghost" onclick="clearStats()">Reset</button>
+  </div>
+  <div class="stats-body">
+    <div class="overall-stats" id="overall-stats"></div>
+    <h3 class="section-heading">Per Topic Accuracy</h3>
+    <div class="topic-stats-grid" id="topic-stats-grid"></div>
+    <h3 class="section-heading">Recent Sessions</h3>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ BOOKMARKS SCREEN ═══════════════ -->
+<div id="screen-bookmarks" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('screen-home')">← Back</button>
+    <h2>🔖 Bookmarks</h2>
+    <button class="btn-ghost danger-ghost" onclick="clearBookmarks()">Clear All</button>
+  </div>
+  <div class="bookmarks-body" id="bookmarks-body">
+    <!-- injected -->
+  </div>
+</div>
+
+<!-- ═══════════════ FLASHCARDS SCREEN ═══════════════ -->
+<div id="screen-flashcards" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('screen-home')">← Back</button>
+    <h2>🃏 Flashcards</h2>
+    <div></div>
+  </div>
+  <div class="flashcard-config" id="flashcard-config">
+    <p class="fc-hint">Pick a topic to study with flashcards</p>
+    <div class="fc-topic-grid" id="fc-topic-grid"></div>
+  </div>
+  <div class="flashcard-area" id="flashcard-area" style="display:none">
+    <div class="fc-progress" id="fc-progress"></div>
+    <div class="fc-card-wrap">
+      <div class="fc-card" id="fc-card" onclick="flipCard()">
+        <div class="fc-front" id="fc-front"></div>
+        <div class="fc-back" id="fc-back"></div>
+      </div>
+    </div>
+    <p class="fc-tap-hint">Tap card to reveal answer</p>
+    <div class="fc-actions">
+      <button class="fc-btn fc-btn-wrong" onclick="fcRate('wrong')">✕ Still Learning</button>
+      <button class="fc-btn fc-btn-skip" onclick="fcRate('skip')">→ Skip</button>
+      <button class="fc-btn fc-btn-know" onclick="fcRate('know')">✓ Got It!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ QUIT CONFIRM MODAL ═══════════════ -->
+<div id="quit-modal" class="modal-overlay" style="display:none" onclick="closeQuitModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-emoji">⚠️</div>
+    <h3>Quit Quiz?</h3>
+    <p>Your progress for this session will be lost.</p>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeQuitModal()">Keep Going</button>
+      <button class="btn-danger" onclick="quitQuiz()">Yes, Quit</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/questions.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
